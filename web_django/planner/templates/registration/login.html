@@ -1,0 +1,52 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Вход в систему{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-sm-8 col-md-6 col-lg-5">
+    <div class="card shadow-sm mt-4">
+      <div class="card-body p-4">
+        <h1 class="h4 mb-1">Вход в систему</h1>
+        <p class="text-muted mb-4">Авторизуйтесь, чтобы добавлять фильмы и оставлять отзывы.</p>
+
+        {% if form.errors %}
+        <div class="alert alert-danger" role="alert">
+          Неверное имя пользователя или пароль. Проверьте раскладку клавиатуры и повторите попытку.
+        </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'login' %}" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ next }}">
+
+          <div class="mb-3">
+            <label class="form-label" for="id_username">Имя пользователя</label>
+            <input type="text" name="username" id="id_username" class="form-control{% if form.errors %} is-invalid{% endif %}"
+                   placeholder="Например: admin" title="Введите имя пользователя, указанное при регистрации"
+                   autocomplete="username" autofocus required>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label" for="id_password">Пароль</label>
+            <input type="password" name="password" id="id_password" class="form-control{% if form.errors %} is-invalid{% endif %}"
+                   placeholder="Введите пароль" title="Пароль чувствителен к регистру"
+                   autocomplete="current-password" required>
+            {% if form.errors %}
+            <div class="invalid-feedback">Неверный логин или пароль.</div>
+            {% endif %}
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn btn-primary" title="Войти в систему">Войти</button>
+            <a href="{% url 'home' %}" class="btn btn-outline-secondary" title="Вернуться к афише без входа">Вернуться к афише</a>
+          </div>
+        </form>
+      </div>
+    </div>
+    <p class="text-center text-muted small mt-3 mb-0">
+      Нет учётной записи? Её создаёт администратор кинотеатра через панель управления.
+    </p>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+/* Small local enhancements on top of Bootstrap 5. */
+:root {
+    --cinema-ink: #1f2937;
+    --cinema-muted: #6b7280;
+    --cinema-accent: #375a87;
+}
+
+body {
+    background: #f7f7fa;
+    color: var(--cinema-ink);
+}
+
+.navbar-brand {
+    letter-spacing: .04em;
+}
+
+.card {
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.card-title a {
+    color: inherit;
+}
+
+.card-title a:hover {
+    color: var(--cinema-accent);
+}
+
+.pagination .page-link {
+    border-radius: .375rem;
+}
+
+.form-control::placeholder {
+    color: #8a93a3;
+    opacity: 1;
+}
+
+.form-control:focus,
+.form-select:focus,
+.btn:focus-visible {
+    border-color: var(--cinema-accent);
+    box-shadow: 0 0 0 .2rem rgba(55, 90, 135, .2);
+}
+
+footer {
+    background: #fff;
+}
+
+/* Hover effects are useful with a mouse and harmful on touch screens. */
+@media (hover: hover) and (pointer: fine) {
+    .card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 .5rem 1rem rgba(0, 0, 0, .12) !important;
+    }
+}
+
+/* Narrow screens: comfortable tap targets and readable tables. */
+@media (max-width: 767.98px) {
+    .navbar-brand {
+        font-size: 1.1rem;
+    }
+
+    h2 {
+        font-size: 1.4rem;
+    }
+
+    .card-body {
+        padding: 1rem;
+    }
+
+    .btn {
+        min-height: 44px;
+    }
+
+    .schedule-table {
+        font-size: .875rem;
+    }
+
+    .schedule-table th,
+    .schedule-table td {
+        white-space: nowrap;
+    }
+
+    .table-responsive {
+        border: 1px solid #e5e7eb;
+        border-radius: .5rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+    }
+}

@@ -1,0 +1,109 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Афиша{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h2 class="mb-1">Афиша</h2>
+    <p class="text-muted mb-0">Найдите фильм по названию, жанру, тегу или статусу проката.</p>
+  </div>
+  {% if user.is_authenticated %}
+  <button type="button" class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addMovieModal"
+          title="Открыть форму добавления нового фильма">+ Добавить фильм</button>
+  {% endif %}
+</div>
+
+<form method="get" class="row g-2 mb-4" role="search">
+  <div class="col-12 col-lg-4">
+    <label class="visually-hidden" for="catalogSearch">Поиск по названию и описанию</label>
+    <input type="search" id="catalogSearch" name="q" class="form-control"
+           placeholder="Название или описание" value="{{ request.GET.q|default:'' }}"
+           title="Введите часть названия или описания фильма" autocomplete="off" inputmode="search">
+  </div>
+  <div class="col-6 col-md-3 col-lg-2">
+    <label class="visually-hidden" for="catalogGenre">Жанр</label>
+    <select id="catalogGenre" name="genre" class="form-select" title="Оставить фильмы только выбранного жанра">
+      <option value="">Все жанры</option>
+      {% for genre in genres %}
+      <option value="{{ genre.id }}" {% if request.GET.genre == genre.id|stringformat:"s" %}selected{% endif %}>{{ genre.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-3 col-lg-2">
+    <label class="visually-hidden" for="catalogTag">Тег</label>
+    <select id="catalogTag" name="tag" class="form-select" title="Оставить фильмы с выбранным тегом">
+      <option value="">Все теги</option>
+      {% for tag in tags %}
+      <option value="{{ tag.id }}" {% if request.GET.tag == tag.id|stringformat:"s" %}selected{% endif %}>{{ tag.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-3 col-lg-2">
+    <label class="visually-hidden" for="catalogStatus">Статус</label>
+    <select id="catalogStatus" name="status" class="form-select" title="Фильтр по статусу проката">
+      <option value="">Любой статус</option>
+      {% for value, label in status_choices %}
+      <option value="{{ value }}" {% if request.GET.status == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-3 col-lg-2 d-grid gap-2 d-sm-flex">
+    <button type="submit" class="btn btn-primary" title="Применить выбранные фильтры">Найти</button>
+    <a href="{% url 'home' %}" class="btn btn-outline-secondary" title="Сбросить все фильтры">Сброс</a>
+  </div>
+</form>
+
+<div class="row g-3">
+  {% for movie in movies %}
+  <div class="col-12 col-sm-6 col-lg-4">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">
+          <a href="{% url 'movie_detail' movie.pk %}" class="text-decoration-none"
+             title="Открыть карточку фильма «{{ movie.title }}»">{{ movie.title }}</a>
+        </h5>
+        <p class="card-text text-muted">{{ movie.description|default:"Описание пока нет."|truncatechars:80 }}</p>
+        <span class="badge bg-primary" title="Статус проката">{{ movie.status.name }}</span>
+        <span class="badge bg-warning text-dark" title="Продолжительность фильма">{{ movie.duration }} мин.</span>
+        {% if movie.genre %}<span class="badge bg-secondary" title="Жанр фильма">{{ movie.genre.name }}</span>{% endif %}
+        {% for tag in movie.tags.all %}<span class="badge bg-light text-dark" title="Тег фильма">{{ tag.name }}</span>{% endfor %}
+      </div>
+      <div class="card-footer bg-white border-top-0">
+        <small class="text-muted">Премьера: {{ movie.premiere_date|date:"d.m.Y H:i"|default:"не указана" }}</small>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <span>По вашему запросу фильмов не найдено. Попробуйте изменить условия поиска.</span>
+      <a href="{% url 'home' %}" class="btn btn-sm btn-outline-primary">Показать все фильмы</a>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% include "planner/_pagination.html" %}
+
+{% if user.is_authenticated %}
+<div class="modal fade" id="addMovieModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="post">
+        {% csrf_token %}
+        <div class="modal-header">
+          <h5 class="modal-title">Новый фильм</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+        </div>
+        <div class="modal-body">{{ form.as_p }}</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+          <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

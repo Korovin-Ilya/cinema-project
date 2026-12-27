@@ -1,0 +1,64 @@
+{% extends "planner/base.html" %}
+
+{% block title %}Расписание сеансов{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h2 class="mb-1">Расписание сеансов</h2>
+  <p class="text-muted mb-0">Выберите фильм, кинотеатр или дату — список обновится автоматически.</p>
+</div>
+
+<form method="get" class="row g-2 mb-4" role="search">
+  <div class="col-12 col-md-4">
+    <label class="visually-hidden" for="scheduleMovie">Фильм</label>
+    <select id="scheduleMovie" name="movie" class="form-select" title="Показать сеансы только выбранного фильма">
+      <option value="">Все фильмы</option>
+      {% for movie in movies %}
+      <option value="{{ movie.id }}" {% if request.GET.movie == movie.id|stringformat:"s" %}selected{% endif %}>{{ movie.title }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-12 col-md-3">
+    <label class="visually-hidden" for="scheduleCinema">Кинотеатр</label>
+    <select id="scheduleCinema" name="cinema" class="form-select" title="Показать сеансы только в выбранном кинотеатре">
+      <option value="">Все кинотеатры</option>
+      {% for cinema in cinemas %}
+      <option value="{{ cinema.id }}" {% if request.GET.cinema == cinema.id|stringformat:"s" %}selected{% endif %}>{{ cinema.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-6 col-md-2">
+    <label class="visually-hidden" for="scheduleDate">Дата</label>
+    <input type="date" id="scheduleDate" name="date" class="form-control"
+           value="{{ request.GET.date|default:'' }}" title="Показать сеансы на выбранную дату">
+  </div>
+  <div class="col-6 col-md-3 d-grid gap-2 d-sm-flex">
+    <button type="submit" class="btn btn-primary" title="Применить фильтры расписания">Показать</button>
+    <a href="{% url 'schedule' %}" class="btn btn-outline-secondary" title="Сбросить фильтры">Сброс</a>
+  </div>
+</form>
+
+{% regroup sessions by starts_at|date:"d.m.Y" as days %}
+{% for day in days %}
+<h3 class="h5 mt-4">{{ day.grouper }}</h3>
+<div class="table-responsive">
+  <table class="table table-striped align-middle schedule-table">
+    <thead><tr><th scope="col">Время</th><th scope="col">Фильм</th><th scope="col">Кинотеатр</th><th scope="col">Зал</th><th scope="col">Цена</th><th scope="col">Статус</th></tr></thead>
+    <tbody>
+      {% for session in day.list %}
+      <tr>
+        <td>{{ session.starts_at|time:"H:i" }}</td>
+        <td><a href="{% url 'movie_detail' session.movie_id %}" title="Открыть карточку фильма">{{ session.movie.title }}</a></td>
+        <td>{{ session.hall.cinema.name }}</td>
+        <td>{{ session.hall.name }}</td>
+        <td>{{ session.price }} ₽</td>
+        <td><span class="badge bg-info text-dark">{{ session.status.name }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% empty %}
+<div class="alert alert-info">На выбранный период сеансов нет. Измените фильтры или выберите другую дату.</div>
+{% endfor %}
+{% endblock %}

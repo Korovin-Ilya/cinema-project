@@ -1,0 +1,60 @@
+{% extends "planner/base.html" %}
+
+{% block title %}{{ movie.title }}{% endblock %}
+
+{% block content %}
+<nav aria-label="Хлебные крошки">
+  <ol class="breadcrumb">
+    <li class="breadcrumb-item"><a href="{% url 'home' %}" title="Вернуться к афише">Афиша</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ movie.title }}</li>
+  </ol>
+</nav>
+
+<div class="card shadow-sm mb-4">
+  <div class="card-body">
+    <h1 class="h3">{{ movie.title }}</h1>
+    <p class="mb-2">
+      <span class="badge bg-primary" title="Статус проката">{{ movie.status.name }}</span>
+      <span class="badge bg-warning text-dark" title="Продолжительность фильма">{{ movie.duration }} мин.</span>
+      {% if movie.genre %}<span class="badge bg-secondary" title="Жанр">{{ movie.genre.name }}</span>{% endif %}
+      {% for tag in movie.tags.all %}<span class="badge bg-light text-dark" title="Тег">{{ tag.name }}</span>{% endfor %}
+    </p>
+    <p class="text-muted">Премьера: {{ movie.premiere_date|date:"d.m.Y H:i"|default:"не указана" }} · Добавил: {{ movie.author.username }}</p>
+    <p>{{ movie.description|default:"Описание пока нет."|linebreaks }}</p>
+  </div>
+</div>
+
+<h2 class="h4 mt-4">Сеансы</h2>
+{% if sessions %}
+<div class="table-responsive mb-4">
+  <table class="table table-striped align-middle">
+    <thead><tr><th scope="col">Дата и время</th><th scope="col">Кинотеатр</th><th scope="col">Зал</th><th scope="col">Цена</th><th scope="col">Статус</th></tr></thead>
+    <tbody>
+      {% for session in sessions %}
+      <tr>
+        <td>{{ session.starts_at|date:"d.m.Y H:i" }}</td>
+        <td>{{ session.hall.cinema.name }}</td>
+        <td>{{ session.hall.name }}</td>
+        <td>{{ session.price }} ₽</td>
+        <td><span class="badge bg-info text-dark">{{ session.status.name }}</span></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="alert alert-secondary">Сеансов пока нет. Смотрите <a href="{% url 'schedule' %}">общее расписание</a>.</div>
+{% endif %}
+
+<h2 class="h4 mt-4">Отзывы</h2>
+{% for review in movie.reviews.all %}
+<div class="card mb-2">
+  <div class="card-body">
+    <h6 class="card-subtitle mb-2 text-muted">{{ review.author.username }} · {{ review.created_at|date:"d.m.Y H:i" }}</h6>
+    <p class="card-text mb-0">{{ review.text|linebreaks }}</p>
+  </div>
+</div>
+{% empty %}
+<p class="text-muted">Отзывов пока нет.</p>
+{% endfor %}
+{% endblock %}
