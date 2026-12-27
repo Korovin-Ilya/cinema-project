@@ -1,0 +1,78 @@
+package com.example.taskmanagermobile;
+
+import android.content.Context;
+import android.widget.Toast;
+
+import org.json.JSONObject;
+
+import java.util.Iterator;
+
+import okhttp3.ResponseBody;
+import retrofit2.Response;
+
+/** Показывает пользователю причину отказа API вместо общего «Ошибка». */
+public final class ApiError {
+    private ApiError() {}
+
+    public static void show(Context context, Response<?> response, int fallbackRes) {
+        Toast.makeText(context, message(response, context.getString(fallbackRes)), Toast.LENGTH_LONG).show();
+    }
+
+    private static String message(Response<?> response, String fallback) {
+        if (response.code() == 401 || response.code() == 403) {
+            return "Неверное имя пользователя или пароль";
+        }
+
+        ResponseBody body = response.errorBody();
+        if (body == null) {
+            return fallback + " (" + response.code() + ")";
+        }
+
+        try {
+            String raw = body.string();
+            JSONObject json = new JSONObject(raw);
+
+            if (json.has("detail")) {
+                String detail = json.optString("detail", "");
+                if (!detail.isEmpty()) {
+                    return detail;
+                }
+            }
+
+            StringBuilder result = new StringBuilder();
+            Iterator<String> keys = json.keys();
+            while (keys.hasNext()) {
+                String field = keys.next();
+                Object value = json.get(field);
+                String text = value instanceof org.json.JSONArray
+                        ? ((org.json.JSONArray) value).optString(0)
+                        : String.valueOf(value);
+                if (text.isEmpty() || "null".equals(text)) {
+                    continue;
+                }
+                if (result.length() > 0) {
+                    result.append("\n");
+                }
+                result.append(label(field)).append(": ").append(text);
+            }
+            return result.length() > 0 ? result.toString() : fallback + " (" + response.code() + ")";
+        } catch (Exception ignored) {
+            return fallback + " (" + response.code() + ")";
+        }
+    }
+
+    private static String label(String field) {
+        switch (field) {
+            case "username":
+                return "Имя пользователя";
+            case "password":
+                return "Пароль";
+            case "email":
+                return "Email";
+            case "non_field_errors":
+                return "Ошибка";
+            default:
+                return field;
+        }
+    }
+}
