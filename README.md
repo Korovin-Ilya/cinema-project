@@ -58,20 +58,28 @@ copy .env.example .env        # при первом запуске; затем �
 ### Веб-портал (адаптивная вёрстка)
 
 ![Каталог фильмов, десктоп](doc/screenshots/01-web-catalog.png)
+![Каталог с фильтром «В прокате»](doc/screenshots/02-web-filters.png)
+![Детальная страница фильма](doc/screenshots/03-web-detail.png)
 ![Каталог фильмов, мобильная ширина](doc/screenshots/02-web-mobile.png)
 ![Расписание сеансов, десктоп](doc/screenshots/04-web-schedule.png)
 ![Расписание сеансов, мобильная ширина](doc/screenshots/05-web-mobile-schedule.png)
+![Django Admin: список фильмов](doc/screenshots/05-django-admin.png)
+![Ответ Django REST Framework на /api/movies/](doc/screenshots/16-api-swagger-or-response.png)
 
 ### Android-клиент (светлая тема)
 
-| Вход | Афиша | Сеансы | Бронирование |
-| --- | --- | --- | --- |
-| ![Вход](doc/screenshots/06-android-login.png) | ![Афиша](doc/screenshots/07-android-catalog.png) | ![Сеансы](doc/screenshots/09-android-sessions.png) | ![Бронирование](doc/screenshots/10-android-booking.png) |
+| Вход | Афиша | Профиль | Сеансы | Бронирование |
+| --- | --- | --- | --- | --- |
+| ![Вход](doc/screenshots/06-android-login.png) | ![Афиша](doc/screenshots/07-android-catalog.png) | ![Профиль](doc/screenshots/11-android-profile.png) | ![Сеансы](doc/screenshots/09-android-sessions.png) | ![Бронирование](doc/screenshots/10-android-booking.png) |
+
+Кадры тёмной темы Android, деталей фильма и обновления статуса после Desktop (`08`, `17`, `18`) пока не сняты — см. [чек-лист](doc/screenshots/README.md).
 
 ### Десктопная админка (WinForms)
 
-![Вкладка «Фильмы»](doc/screenshots/13-desktop-movies.png)
+![Окно входа](doc/screenshots/12-desktop-login.png)
+![Вкладка «Фильмы»: статус и сохранение](doc/screenshots/19-desktop-status-change.png)
 ![Вкладка «Сеансы»](doc/screenshots/14-desktop-sessions.png)
+![Вкладка «Аналитика»](doc/screenshots/15-desktop-analytics.png)
 ![Диалог редактирования](doc/screenshots/20-desktop-edit-dialog.png)
 
 
