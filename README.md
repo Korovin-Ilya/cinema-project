@@ -4,6 +4,9 @@
 
 Учебный проект: единое хранилище данных на Django + REST API, веб-сайт, Android-клиент и WinForms-панель администратора. Все клиенты работают с одной базой через HTTP API.
 
+**Репозиторий:** https://github.com/Korovin-Ilya/cinema-project  
+**Релиз с APK и EXE:** https://github.com/Korovin-Ilya/cinema-project/releases/tag/v1.0.0
+
 ## Архитектура взаимодействия
 
 ```mermaid
