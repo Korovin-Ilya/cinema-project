@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -46,14 +45,13 @@ public class MovieDetailActivity extends AppCompatActivity {
             public void onLoaded(MovieModel item, boolean fromCache) {
                 movie = item;
                 render(item);
-                Toast.makeText(MovieDetailActivity.this,
-                        fromCache ? R.string.offline_badge : R.string.refresh_detail,
-                        Toast.LENGTH_SHORT).show();
+                UiMessage.show(MovieDetailActivity.this,
+                        fromCache ? R.string.offline_badge : R.string.refresh_detail);
             }
 
             @Override
             public void onError(String message) {
-                Toast.makeText(MovieDetailActivity.this, message, Toast.LENGTH_SHORT).show();
+                UiMessage.show(MovieDetailActivity.this, message);
             }
         });
     }

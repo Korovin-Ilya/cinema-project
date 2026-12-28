@@ -3,7 +3,6 @@ package com.example.taskmanagermobile;
 import android.content.Intent;
 import android.os.Bundle;
 import android.widget.EditText;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -34,11 +33,11 @@ public class RegisterActivity extends AppCompatActivity {
         String email = emailField.getText().toString().trim();
         String password = passwordField.getText().toString().trim();
         if (username.isEmpty() || password.isEmpty()) {
-            Toast.makeText(this, R.string.error_fill_fields, Toast.LENGTH_SHORT).show();
+            UiMessage.show(this, R.string.error_fill_fields);
             return;
         }
         if (password.length() < 8) {
-            Toast.makeText(this, R.string.error_password_short, Toast.LENGTH_LONG).show();
+            UiMessage.show(this, R.string.error_password_short);
             return;
         }
 
@@ -57,7 +56,7 @@ public class RegisterActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(Call<AuthResponse> call, Throwable t) {
-                        Toast.makeText(RegisterActivity.this, R.string.error_network, Toast.LENGTH_LONG).show();
+                        UiMessage.show(RegisterActivity.this, R.string.error_network);
                     }
                 });
     }

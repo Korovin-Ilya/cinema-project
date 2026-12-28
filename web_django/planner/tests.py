@@ -1,4 +1,5 @@
 from datetime import timedelta
+from decimal import Decimal
 
 from django.contrib.auth.models import User
 from django.utils import timezone
@@ -96,6 +97,48 @@ class ApiFlowTests(APITestCase):
         stats = self.client.get("/api/stats/")
         self.assertEqual(stats.status_code, 200)
         self.assertEqual(stats.data["movies"], 1)
+
+    def test_ticket_price_is_assigned_by_server(self):
+        self.client.force_authenticate(self.user)
+        booking = self.client.post(
+            "/api/bookings/", {"session": self.session.pk}, format="json"
+        )
+        self.assertEqual(booking.status_code, 201, booking.data)
+
+        response = self.client.post(
+            "/api/tickets/",
+            {
+                "booking": booking.data["id"],
+                "session": self.session.pk,
+                "row": 3,
+                "seat_number": 4,
+                "price": "1.00",
+            },
+            format="json",
+        )
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(Decimal(response.data["price"]), Decimal("300.00"))
+        self.assertEqual(Ticket.objects.get(pk=response.data["id"]).price, Decimal("300.00"))
+
+    def test_access_token_can_be_refreshed(self):
+        token = self.client.post(
+            "/api/token/", {"username": "user", "password": "pass12345"}, format="json"
+        )
+        self.assertEqual(token.status_code, 200, token.data)
+        self.assertIn("refresh", token.data)
+
+        refreshed = self.client.post(
+            "/api/token/refresh/", {"refresh": token.data["refresh"]}, format="json"
+        )
+        self.assertEqual(refreshed.status_code, 200, refreshed.data)
+        self.assertIn("access", refreshed.data)
+
+        self.client.credentials(HTTP_AUTHORIZATION="Bearer " + refreshed.data["access"])
+        created = self.client.post(
+            "/api/movies/", {"title": "После обновления токена", "status": "soon", "duration": 80},
+            format="json",
+        )
+        self.assertEqual(created.status_code, 201, created.data)
 
     def test_session_validation(self):
         self.client.force_authenticate(self.admin)

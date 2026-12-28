@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -20,12 +21,14 @@ public class Repository {
     private static final ExecutorService DB_EXECUTOR = Executors.newSingleThreadExecutor();
     private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
 
+    private final Context appContext;
     private final ApiService api;
     private final DatabaseHelper db;
 
     public Repository(Context context) {
+        this.appContext = context.getApplicationContext();
         this.api = ApiClient.getService();
-        this.db = new DatabaseHelper(context.getApplicationContext());
+        this.db = new DatabaseHelper(this.appContext);
     }
 
     public interface ListCallback<T> {
@@ -55,6 +58,18 @@ public class Repository {
                 MAIN_HANDLER.post(onDone);
             }
         });
+    }
+
+    private static boolean isOffline(Throwable error) {
+        return error instanceof IOException;
+    }
+
+    private static boolean isPermanentClientError(int code) {
+        return code == 400 || code == 404 || code == 409 || code == 422;
+    }
+
+    private String responseError(Response<?> response) {
+        return ApiError.message(appContext, response, R.string.error_generic);
     }
 
     public void loadMovies(String query, ListCallback<MovieModel> callback) {
@@ -159,13 +174,18 @@ public class Repository {
                             dbWork(() -> db.cacheMovies(Collections.singletonList(created)),
                                     () -> callback.onSuccess(false));
                         } else {
-                            queueMovie(title, description, status, duration, callback);
+                            // A server-side validation/auth error is not an offline operation.
+                            callback.onError(responseError(response));
                         }
                     }
 
                     @Override
                     public void onFailure(Call<MovieModel> call, Throwable t) {
-                        queueMovie(title, description, status, duration, callback);
+                        if (isOffline(t)) {
+                            queueMovie(title, description, status, duration, callback);
+                        } else {
+                            callback.onError(appContext.getString(R.string.error_network));
+                        }
                     }
                 });
     }
@@ -181,33 +201,52 @@ public class Repository {
             @Override
             public void onResponse(Call<BookingModel> call, Response<BookingModel> response) {
                 if (!response.isSuccessful() || response.body() == null) {
-                    queueBooking(session, row, seat, price, callback);
+                    callback.onError(responseError(response));
                     return;
                 }
-                api.createTicket(new TicketRequest(response.body().id, session.id, row, seat, price))
-                        .enqueue(new Callback<TicketModel>() {
-                            @Override
-                            public void onResponse(Call<TicketModel> call, Response<TicketModel> ticketResponse) {
-                                if (ticketResponse.isSuccessful()) callback.onSuccess(false);
-                                else queueBooking(session, row, seat, price, callback);
-                            }
-
-                            @Override
-                            public void onFailure(Call<TicketModel> call, Throwable t) {
-                                queueBooking(session, row, seat, price, callback);
-                            }
-                        });
+                createTicketForBooking(response.body().id, session.id, row, seat, price, callback);
             }
 
             @Override
             public void onFailure(Call<BookingModel> call, Throwable t) {
-                queueBooking(session, row, seat, price, callback);
+                if (isOffline(t)) {
+                    queueBooking(session.id, row, seat, price, 0, callback);
+                } else {
+                    callback.onError(appContext.getString(R.string.error_network));
+                }
             }
         });
     }
 
-    private void queueBooking(SessionModel session, int row, int seat, double price, BookingCallback callback) {
-        dbWork(() -> db.queueBooking(session.id, row, seat, price),
+    private void createTicketForBooking(int bookingId, int sessionId, int row, int seat,
+                                        double price, BookingCallback callback) {
+        api.createTicket(new TicketRequest(bookingId, sessionId, row, seat, price))
+                .enqueue(new Callback<TicketModel>() {
+                    @Override
+                    public void onResponse(Call<TicketModel> call, Response<TicketModel> response) {
+                        if (response.isSuccessful()) {
+                            callback.onSuccess(false);
+                        } else {
+                            // The booking was already created; never queue a duplicate booking.
+                            callback.onError(responseError(response));
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<TicketModel> call, Throwable t) {
+                        if (isOffline(t)) {
+                            // Keep the existing server booking id so sync only retries the ticket.
+                            queueBooking(sessionId, row, seat, price, bookingId, callback);
+                        } else {
+                            callback.onError(appContext.getString(R.string.error_network));
+                        }
+                    }
+                });
+    }
+
+    private void queueBooking(int sessionId, int row, int seat, double price,
+                              int serverBookingId, BookingCallback callback) {
+        dbWork(() -> db.queueBooking(sessionId, row, seat, price, serverBookingId),
                 () -> callback.onSuccess(true));
     }
 
@@ -237,12 +276,22 @@ public class Repository {
                 .enqueue(new Callback<MovieModel>() {
                     @Override
                     public void onResponse(Call<MovieModel> call, Response<MovieModel> response) {
-                        if (!response.isSuccessful()) {
-                            callback.onError("Не удалось синхронизировать фильм #" + item.id);
+                        if (response.isSuccessful() && response.body() != null) {
+                            final MovieModel created = response.body();
+                            dbWork(() -> {
+                                db.cacheMovies(Collections.singletonList(created));
+                                db.deletePendingMovie(item.id);
+                            }, () -> syncNextMovie(movies, index + 1, bookings, callback));
                             return;
                         }
-                        dbWork(() -> db.deletePendingMovie(item.id),
-                                () -> syncNextMovie(movies, index + 1, bookings, callback));
+                        if (isPermanentClientError(response.code())) {
+                            final String reason = responseError(response);
+                            dbWork(() -> db.deletePendingMovie(item.id),
+                                    () -> callback.onError("Не удалось синхронизировать фильм #"
+                                            + item.id + ": " + reason));
+                        } else {
+                            callback.onError("Не удалось синхронизировать фильм #" + item.id);
+                        }
                     }
 
                     @Override
@@ -259,30 +308,29 @@ public class Repository {
             return;
         }
         final DatabaseHelper.PendingBooking item = bookings.get(index);
+        if (item.serverBookingId > 0) {
+            syncTicketForPending(item, item.serverBookingId, bookings, index, callback);
+            return;
+        }
+
         api.createBooking(new BookingRequest(item.sessionId)).enqueue(new Callback<BookingModel>() {
             @Override
             public void onResponse(Call<BookingModel> call, Response<BookingModel> response) {
                 if (!response.isSuccessful() || response.body() == null) {
-                    callback.onError("Не удалось синхронизировать бронирование #" + item.id);
+                    if (isPermanentClientError(response.code())) {
+                        final String reason = responseError(response);
+                        dbWork(() -> db.deletePending(item.id),
+                                () -> callback.onError("Не удалось синхронизировать бронирование #"
+                                        + item.id + ": " + reason));
+                    } else {
+                        callback.onError("Не удалось синхронизировать бронирование #" + item.id);
+                    }
                     return;
                 }
-                api.createTicket(new TicketRequest(response.body().id, item.sessionId,
-                        item.row, item.seat, item.price)).enqueue(new Callback<TicketModel>() {
-                    @Override
-                    public void onResponse(Call<TicketModel> call, Response<TicketModel> ticketResponse) {
-                        if (!ticketResponse.isSuccessful()) {
-                            callback.onError("Не удалось синхронизировать билет #" + item.id);
-                            return;
-                        }
-                        dbWork(() -> db.deletePending(item.id),
-                                () -> syncNextBooking(bookings, index + 1, callback));
-                    }
-
-                    @Override
-                    public void onFailure(Call<TicketModel> call, Throwable t) {
-                        callback.onError("Нет связи при синхронизации");
-                    }
-                });
+                final int bookingId = response.body().id;
+                // Persist the server id before the second request to avoid duplicates on retry.
+                dbWork(() -> db.updatePendingBookingServerId(item.id, bookingId),
+                        () -> syncTicketForPending(item, bookingId, bookings, index, callback));
             }
 
             @Override
@@ -290,6 +338,35 @@ public class Repository {
                 callback.onError("Нет связи при синхронизации");
             }
         });
+    }
+
+    private void syncTicketForPending(final DatabaseHelper.PendingBooking item, final int bookingId,
+                                      final List<DatabaseHelper.PendingBooking> bookings,
+                                      final int index, final BookingCallback callback) {
+        api.createTicket(new TicketRequest(bookingId, item.sessionId, item.row, item.seat, item.price))
+                .enqueue(new Callback<TicketModel>() {
+                    @Override
+                    public void onResponse(Call<TicketModel> call, Response<TicketModel> response) {
+                        if (response.isSuccessful()) {
+                            dbWork(() -> db.deletePending(item.id),
+                                    () -> syncNextBooking(bookings, index + 1, callback));
+                            return;
+                        }
+                        if (isPermanentClientError(response.code())) {
+                            final String reason = responseError(response);
+                            dbWork(() -> db.deletePending(item.id),
+                                    () -> callback.onError("Не удалось синхронизировать билет #"
+                                            + item.id + ": " + reason));
+                        } else {
+                            callback.onError("Не удалось синхронизировать билет #" + item.id);
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<TicketModel> call, Throwable t) {
+                        callback.onError("Нет связи при синхронизации");
+                    }
+                });
     }
 
     public void pendingCountAsync(CountCallback callback) {

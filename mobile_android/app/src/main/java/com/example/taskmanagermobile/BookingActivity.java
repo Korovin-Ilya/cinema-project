@@ -3,7 +3,6 @@ package com.example.taskmanagermobile;
 import android.os.Bundle;
 import android.widget.EditText;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -27,40 +26,38 @@ public class BookingActivity extends AppCompatActivity {
                 session.getMovieTitle() + " — " + session.getHallLabel()
                         + " — " + session.starts_at);
 
-        EditText priceField = findViewById(R.id.editPrice);
-        priceField.setText(parsePrice(session.price));
+        TextView priceField = findViewById(R.id.editPrice);
+        priceField.setText(getString(R.string.price_value, parsePrice(session.price)));
 
         repository = new Repository(this);
-        findViewById(R.id.buttonBook).setOnClickListener(v -> book(priceField));
+        findViewById(R.id.buttonBook).setOnClickListener(v -> book());
     }
 
-    private void book(EditText priceField) {
+    private void book() {
         int row = parseInt(findViewById(R.id.editRow));
         int seat = parseInt(findViewById(R.id.editSeat));
-        double price = parseDouble(priceField);
 
         if (session.hall_details != null) {
             if (row < 1 || row > session.hall_details.rows_count
                     || seat < 1 || seat > session.hall_details.seats_per_row) {
-                Toast.makeText(this, "Неверный ряд или место", Toast.LENGTH_SHORT).show();
+                UiMessage.show(this, R.string.error_invalid_seat);
                 return;
             }
         }
 
-        repository.bookSeats(session, row, seat, price, new Repository.BookingCallback() {
-            @Override
-            public void onSuccess(boolean queuedOffline) {
-                Toast.makeText(BookingActivity.this,
-                        queuedOffline ? R.string.queued_toast : R.string.booked_toast,
-                        Toast.LENGTH_SHORT).show();
-                finish();
-            }
+        repository.bookSeats(session, row, seat, parseDouble(session.price),
+                new Repository.BookingCallback() {
+                    @Override
+                    public void onSuccess(boolean queuedOffline) {
+                        UiMessage.showAndFinish(BookingActivity.this,
+                                queuedOffline ? R.string.queued_toast : R.string.booked_toast);
+                    }
 
-            @Override
-            public void onError(String message) {
-                Toast.makeText(BookingActivity.this, message, Toast.LENGTH_SHORT).show();
-            }
-        });
+                    @Override
+                    public void onError(String message) {
+                        UiMessage.show(BookingActivity.this, message);
+                    }
+                });
     }
 
     private static int parseInt(EditText field) {
@@ -71,10 +68,10 @@ public class BookingActivity extends AppCompatActivity {
         }
     }
 
-    private static double parseDouble(EditText field) {
+    private static double parseDouble(String value) {
         try {
-            return Double.parseDouble(field.getText().toString().trim().replace(',', '.'));
-        } catch (NumberFormatException e) {
+            return Double.parseDouble(value.trim().replace(',', '.'));
+        } catch (Exception e) {
             return 0;
         }
     }

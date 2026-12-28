@@ -16,24 +16,24 @@
 
 - Центральная БД на SQLite (поддерживается PostgreSQL через `DB_ENGINE`), все изменения схемы — через миграции (`0001`–`0009`).
 - 5+ связанных таблиц с `ForeignKey`, `ManyToManyField`, `OneToOneField` и явными `on_delete=CASCADE/SET_NULL`.
-- DRF: `ModelSerializer`, `ModelViewSet`, `permission_classes`, JWT (`/api/token/`, `/api/token/refresh/`, `/api/register/`).
+- DRF: `ModelSerializer`, `ModelViewSet`, `permission_classes`, JWT (`/api/token/`, `/api/token/refresh/`, `/api/register/`); access-токен действует 30 минут, refresh — 7 дней; клиенты обновляют access автоматически. Цена билета назначается сервером по цене сеанса.
 - Адаптивный сайт на Bootstrap 5; шаблоны с `{% extends %}`, `{% include %}`, `{% static %}`; серверная пагинация по 6 записей.
 - Секреты и настройки БД/хостов — в `.env`; кастомизированный Django Admin; CSRF-защита, ORM исключает SQL-инъекции, шаблоны экранируют XSS.
 
 ### Mobile (Android)
 
 - Локальная БД `cinema.db` (`SQLiteOpenHelper`) с 4 таблицами: `movies`, `sessions`, `pending_movies`, `pending_bookings`; внешние ключи включены через `PRAGMA foreign_keys=ON`.
-- Паттерн Repository: API → кэш SQLite при отсутствии сети; очередь отложенных операций и автосинхронизация при восстановлении сети + кнопка «Синхронизировать».
+- Паттерн Repository: API → кэш SQLite при отсутствии сети; очередь отложенных операций только для сетевых ошибок (`IOException`) и автосинхронизация при восстановлении сети + кнопка «Синхронизировать». Ответы сервера `4xx/5xx` показываются пользователю и в очередь не попадают; для незавершённого билета сохраняется `server_booking_id`, чтобы повтор не создавал дубликат брони.
 - Все операции с SQLite выполняются в фоновом `ExecutorService`, результаты возвращаются в главный поток; сетевые вызовы — только `enqueue()`.
 - RecyclerView с кастомными адаптерами и ViewHolder; `BottomNavigationView`; сохранение состояния через `onSaveInstanceState`.
-- Ресурсы вынесены в `strings.xml`, `colors.xml`, `dimens.xml`; светлая и тёмная темы в `styles.xml`.
+- Основные строки, цвета и светлая/тёмная темы вынесены в `strings.xml`, `colors.xml`, `values`/`values-night`; часть строковых литералов и размеров пока задаётся в layout и Java-коде (см. `doc/compliance.md`).
 
 ### Desktop (C# / WinForms)
 
 - Многослойная архитектура: `Form1` (UI) → `ApiClient` (сервисный слой) → DTO (`System.Text.Json`).
 - `HttpClient` + `async/await` для всех запросов; `try-catch` с понятными сообщениями об ошибках связи.
 - `DataGridView` с привязкой к `ObservableCollection<T>`, `TabControl` (8 вкладок), `TextBox`-поиск, `ComboBox` и `DateTimePicker` в формах и для смены статуса.
-- Адрес API в `appsettings.json` / `CINEMA_API_URL`; экспорт активной таблицы в Excel (`.xlsx`, ClosedXML).
+- Адрес API в `CINEMA_API_URL` (приоритет) / `appsettings.json`; автообновление JWT через `/api/token/refresh/`; экспорт активной таблицы в Excel (`.xlsx`, ClosedXML).
 
 ## 1.3. Структура центральной БД
 
@@ -56,15 +56,15 @@ erDiagram
 
 | Таблица | Назначение | Ключевые связи |
 | --- | --- | --- |
-| `planner_genre` | Жанры | `owner → auth_user (CASCADE)` |
+| `planner_genre` | Жанры | `owner → auth_user (PROTECT)` |
 | `planner_tag` | Теги | ManyToMany с фильмами |
-| `planner_movie` | Фильмы | `genre → genre (SET_NULL)`, `author → auth_user (CASCADE)` |
-| `planner_review` | Отзывы | `movie → movie (CASCADE)`, `author → auth_user (CASCADE)` |
+| `planner_movie` | Фильмы | `genre → genre (SET_NULL)`, `author → auth_user (PROTECT)` |
+| `planner_review` | Отзывы | `movie → movie (CASCADE)`, `author → auth_user (PROTECT)` |
 | `planner_cinema` | Кинотеатры | — |
 | `planner_hall` | Залы | `cinema → cinema (CASCADE)` |
-| `planner_cinemasession` | Сеансы | `movie → movie (CASCADE)`, `hall → hall (CASCADE)` |
-| `planner_booking` | Бронирования | `session → session (CASCADE)`, `user → auth_user (CASCADE)` |
-| `planner_ticket` | Билеты | `booking → booking (CASCADE)`, `session → session (CASCADE)` |
+| `planner_cinemasession` | Сеансы | `movie → movie (PROTECT)`, `hall → hall (PROTECT)` |
+| `planner_booking` | Бронирования | `session → session (PROTECT)`, `user → auth_user (PROTECT)` |
+| `planner_ticket` | Билеты | `booking → booking (CASCADE)`, `session → session (PROTECT)` |
 | `planner_customerprofile` | Профиль зрителя | `user → auth_user (ONE_TO_ONE, CASCADE)` |
 
 ## 1.4. Соответствие блокам тем

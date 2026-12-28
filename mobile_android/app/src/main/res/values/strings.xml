@@ -3,7 +3,7 @@
     <string name="login_subtitle">Войдите, чтобы бронировать билеты и смотреть свои сеансы</string>
     <string name="catalog_hint">Нажмите на карточку фильма, чтобы открыть описание и сеансы</string>
     <string name="sessions_hint">Выберите сеанс, чтобы перейти к бронированию места</string>
-    <string name="booking_hint">Укажите ряд и место в зале. Цена подставляется автоматически и её можно изменить.</string>
+    <string name="booking_hint">Укажите ряд и место в зале. Стоимость билета фиксируется по цене сеанса.</string>
     <string name="hint_username">Имя пользователя</string>
     <string name="hint_password">Пароль</string>
     <string name="hint_email">Email</string>
@@ -24,14 +24,17 @@
     <string name="logout">Выйти</string>
     <string name="sync">Синхронизировать</string>
     <string name="base_url_hint">Адрес API</string>
+    <string name="api_saved">Адрес API сохранён</string>
     <string name="book">Забронировать</string>
     <string name="row_hint">Ряд</string>
     <string name="seat_hint">Место</string>
-    <string name="price_hint">Цена</string>
+    <string name="price_hint">Цена билета</string>
+    <string name="price_value">Цена билета: %1$s</string>
     <string name="empty_movies">Фильмы не найдены</string>
     <string name="empty_sessions">Сеансы не найдены</string>
     <string name="offline_badge">офлайн</string>
     <string name="booked_toast">Бронирование создано</string>
+    <string name="movie_added_toast">Фильм добавлен</string>
     <string name="queued_toast">Сохранено локально. Нет сети</string>
     <string name="synced_toast">Очередь синхронизирована</string>
     <string name="profile_title">Профиль</string>
@@ -40,6 +43,9 @@
     <string name="pending_label">Ожидают синхронизации</string>
     <string name="error_generic">Ошибка</string>
     <string name="error_network">Нет связи с сервером</string>
+    <string name="error_session_expired">Сессия истекла. Войдите снова</string>
+    <string name="error_forbidden">Недостаточно прав для выполнения действия</string>
+    <string name="error_invalid_seat">Неверный ряд или место</string>
     <string name="error_fill_fields">Заполните имя пользователя и пароль</string>
     <string name="error_password_short">Пароль должен быть не короче 8 символов</string>
     <string name="hint_password_min">Пароль (минимум 8 символов)</string>

@@ -7,7 +7,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -33,7 +32,7 @@ public class ProfileFragment extends Fragment {
             String value = baseUrl.getText().toString().trim();
             if (!value.endsWith("/")) value += "/";
             TokenStore.setBaseUrl(requireContext(), value);
-            Toast.makeText(requireContext(), "Адрес API сохранён", Toast.LENGTH_SHORT).show();
+            UiMessage.show(view, R.string.api_saved);
         });
 
         Repository repository = new Repository(requireContext());
@@ -43,12 +42,14 @@ public class ProfileFragment extends Fragment {
                     public void onSuccess(boolean queuedOffline) {
                         if (!isAdded()) return;
                         updatePending();
-                        Toast.makeText(requireContext(), R.string.synced_toast, Toast.LENGTH_SHORT).show();
+                        View root = getView();
+                        if (root != null) UiMessage.show(root, R.string.synced_toast);
                     }
 
                     @Override
                     public void onError(String message) {
-                        if (isAdded()) Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                        View root = getView();
+                        if (root != null) UiMessage.show(root, message);
                     }
                 }));
 

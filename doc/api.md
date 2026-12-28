@@ -14,6 +14,8 @@ Authorization: Bearer <access>
 | POST | `/api/token/` | Получить `access`/`refresh` по `username`/`password` |
 | POST | `/api/token/refresh/` | Обновить `access` по `refresh` |
 
+Access-токен действует 30 минут, refresh — 7 дней. При ответе `401` Android-клиент (OkHttp `Authenticator`) и Desktop (`ApiClient`) автоматически вызывают `/api/token/refresh/` и повторяют исходный запрос.
+
 Пример входа:
 
 ```powershell
@@ -54,8 +56,10 @@ DRF router предоставляет CRUD для:
 GET /api/movies/?q=матрица&status=now
 GET /api/sessions/?cinema=1&date=2026-11-25
 POST /api/bookings/  {"session": 1}
-POST /api/tickets/   {"booking": 1, "session": 1, "row": 2, "seat_number": 5, "price": "350.00"}
+POST /api/tickets/   {"booking": 1, "session": 1, "row": 2, "seat_number": 5}
 ```
+
+Цена билета не принимается от клиента: сервер всегда записывает в билет цену выбранного сеанса. Если поле `price` всё же передано, оно игнорируется; в ответе возвращается фактическая цена.
 
 ## Права доступа
 
@@ -64,6 +68,7 @@ POST /api/tickets/   {"booking": 1, "session": 1, "row": 2, "seat_number": 5, "p
 - Кинотеатры, залы, сеансы — только staff; остальные получают `403`.
 - Бронирования и билеты видны только владельцу или staff.
 - Нельзя добавить билет к чужому бронированию, занятому месту, архивному фильму, неактивному залу или отменённому сеансу.
+- Цена билета всегда равна цене сеанса; подмена цены через JSON невозможна.
 
 ## Ошибки
 

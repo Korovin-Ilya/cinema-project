@@ -5,7 +5,6 @@ import android.os.Bundle;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -34,7 +33,7 @@ public class LoginActivity extends AppCompatActivity {
         String username = usernameField.getText().toString().trim();
         String password = passwordField.getText().toString().trim();
         if (username.isEmpty() || password.isEmpty()) {
-            Toast.makeText(this, R.string.error_fill_fields, Toast.LENGTH_SHORT).show();
+            UiMessage.show(this, R.string.error_fill_fields);
             return;
         }
 
@@ -57,7 +56,7 @@ public class LoginActivity extends AppCompatActivity {
                     @Override
                     public void onFailure(Call<AuthResponse> call, Throwable t) {
                         button.setEnabled(true);
-                        Toast.makeText(LoginActivity.this, R.string.error_network, Toast.LENGTH_LONG).show();
+                        UiMessage.show(LoginActivity.this, R.string.error_network);
                     }
                 });
     }

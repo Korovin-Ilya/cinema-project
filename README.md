@@ -50,7 +50,7 @@ copy .env.example .env        # при первом запуске; затем �
 ### 2. Подключить клиентов
 
 - **Android**: запустить эмулятор, собрать `app-debug.apk` (см. `doc/deployment.md`). Базовый адрес по умолчанию — `http://10.0.2.2:8000/`; его можно изменить в разделе «Профиль». Требуется включённый Django-сервер на порту 8000.
-- **Desktop**: `dotnet run` из `desktop_csharp/TaskManagerDesktop`. При входе использовать логин/пароль суперпользователя (staff). Адрес API берётся из `appsettings.json` или переменной `CINEMA_API_URL`. Готовый EXE: `desktop_csharp/TaskManagerDesktop/bin/Release/net8.0-windows/win-x64/publish/TaskManagerDesktop.exe`.
+- **Desktop**: `dotnet run` из `desktop_csharp/TaskManagerDesktop`. При входе использовать логин/пароль суперпользователя (staff). Адрес API берётся из переменной `CINEMA_API_URL` (приоритет) или `appsettings.json`. Готовый EXE: `desktop_csharp/TaskManagerDesktop/bin/Release/net8.0-windows/win-x64/publish/TaskManagerDesktop.exe`.
 
 ## Галерея скриншотов
 
@@ -87,7 +87,7 @@ copy .env.example .env        # при первом запуске; затем �
 ## Проверка
 
 ```powershell
-# Django
+# Django (17 автотестов)
 cd web_django
 .\venv\Scripts\python.exe manage.py check
 .\venv\Scripts\python.exe manage.py makemigrations --check --dry-run
@@ -118,4 +118,4 @@ dotnet build
 
 ## Безопасность
 
-Секретный ключ Django вынесен в `web_django/.env` (переменная `DJANGO_SECRET_KEY`) и не хранится в `settings.py`. Файл `.env` и база `db.sqlite3` игнорируются Git. Пароли пользователей хранятся в хешированном виде; клиенты получают JWT access/refresh, а сервер всегда сам подставляет `author`/`user` из токена.
+Секретный ключ Django вынесен в `web_django/.env` (переменная `DJANGO_SECRET_KEY`) и не хранится в `settings.py`. Файл `.env` и база `db.sqlite3` игнорируются Git. Пароли пользователей хранятся в хешированном виде. Клиенты получают JWT access (30 минут) и refresh (7 дней) и автоматически обновляют access через `/api/token/refresh/` при ответе `401`. Сервер всегда сам подставляет `author`/`user` из токена, а цену билета — из выбранного сеанса (переданная клиентом цена игнорируется).

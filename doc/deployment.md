@@ -56,7 +56,7 @@ cd desktop_csharp\TaskManagerDesktop
 dotnet publish -c Release -r win-x64 --self-contained false /p:PublishSingleFile=true
 ```
 
-Результат: `bin\Release\net8.0-windows\win-x64\publish\TaskManagerDesktop.exe`. Рядом должен лежать `appsettings.json` (он копируется проектом); при необходимости задайте `CINEMA_API_URL`.
+Результат: `bin\Release\net8.0-windows\win-x64\publish\TaskManagerDesktop.exe`. Рядом должен лежать `appsettings.json` (он копируется проектом); переменная `CINEMA_API_URL` имеет приоритет над файлом.
 
 Для полностью автономного запуска добавьте `--self-contained true`.
 

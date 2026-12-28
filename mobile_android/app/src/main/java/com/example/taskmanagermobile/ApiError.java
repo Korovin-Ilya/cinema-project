@@ -1,7 +1,7 @@
 package com.example.taskmanagermobile;
 
+import android.app.Activity;
 import android.content.Context;
-import android.widget.Toast;
 
 import org.json.JSONObject;
 
@@ -15,17 +15,31 @@ public final class ApiError {
     private ApiError() {}
 
     public static void show(Context context, Response<?> response, int fallbackRes) {
-        Toast.makeText(context, message(response, context.getString(fallbackRes)), Toast.LENGTH_LONG).show();
+        String text = message(context, response, fallbackRes, true);
+        if (context instanceof Activity) {
+            UiMessage.show((Activity) context, text);
+        }
     }
 
-    private static String message(Response<?> response, String fallback) {
-        if (response.code() == 401 || response.code() == 403) {
+    public static String message(Context context, Response<?> response, int fallbackRes) {
+        return message(context, response, fallbackRes, false);
+    }
+
+    private static String message(Context context, Response<?> response, int fallbackRes,
+                                  boolean authRequest) {
+        if (authRequest && (response.code() == 401 || response.code() == 403)) {
             return "Неверное имя пользователя или пароль";
+        }
+        if (!authRequest && response.code() == 401) {
+            return context.getString(R.string.error_session_expired);
+        }
+        if (!authRequest && response.code() == 403) {
+            return context.getString(R.string.error_forbidden);
         }
 
         ResponseBody body = response.errorBody();
         if (body == null) {
-            return fallback + " (" + response.code() + ")";
+            return context.getString(fallbackRes) + " (" + response.code() + ")";
         }
 
         try {
@@ -55,9 +69,11 @@ public final class ApiError {
                 }
                 result.append(label(field)).append(": ").append(text);
             }
-            return result.length() > 0 ? result.toString() : fallback + " (" + response.code() + ")";
+            return result.length() > 0
+                    ? result.toString()
+                    : context.getString(fallbackRes) + " (" + response.code() + ")";
         } catch (Exception ignored) {
-            return fallback + " (" + response.code() + ")";
+            return context.getString(fallbackRes) + " (" + response.code() + ")";
         }
     }
 

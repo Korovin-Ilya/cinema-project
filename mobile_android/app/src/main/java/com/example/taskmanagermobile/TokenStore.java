@@ -32,6 +32,18 @@ public final class TokenStore {
         return prefs(context).getString(ACCESS, null);
     }
 
+    public static String getRefreshToken(Context context) {
+        return prefs(context).getString(REFRESH, null);
+    }
+
+    public static void updateTokens(Context context, String access, String refresh) {
+        SharedPreferences.Editor editor = prefs(context).edit().putString(ACCESS, access);
+        if (refresh != null) {
+            editor.putString(REFRESH, refresh);
+        }
+        editor.apply();
+    }
+
     public static String getUsername(Context context) {
         return prefs(context).getString(USERNAME, "гость");
     }

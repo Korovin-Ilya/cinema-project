@@ -7,7 +7,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -93,7 +92,8 @@ public class SessionsFragment extends Fragment {
 
             @Override
             public void onError(String message) {
-                if (isAdded()) Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+                View root = getView();
+                if (root != null) UiMessage.show(root, message);
             }
         });
     }

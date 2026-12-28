@@ -145,6 +145,9 @@ class CinemaSessionSerializer(serializers.ModelSerializer):
 
 
 class TicketSerializer(serializers.ModelSerializer):
+    # Price is always assigned by the server from the selected session.
+    price = serializers.DecimalField(max_digits=8, decimal_places=2, read_only=True)
+
     class Meta:
         model = Ticket
         fields = "__all__"
@@ -159,6 +162,10 @@ class TicketSerializer(serializers.ModelSerializer):
 
         if booking and session and booking.session_id != session.pk:
             raise serializers.ValidationError({"session": "Сеанс билета должен совпадать с сеансом бронирования."})
+
+        if session:
+            # Ignore any client-supplied price; it must match the session price.
+            attrs["price"] = session.price
 
         if session and row and seat:
             hall = session.hall

@@ -13,7 +13,7 @@ import java.util.Locale;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String DB_NAME = "cinema.db";
-    private static final int DB_VERSION = 2;
+    private static final int DB_VERSION = 3;
 
     public DatabaseHelper(Context context) {
         super(context, DB_NAME, null, DB_VERSION);
@@ -31,7 +31,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 + "title TEXT, description TEXT, status TEXT, duration INTEGER, created_at TEXT)");
         db.execSQL("CREATE TABLE pending_bookings (id INTEGER PRIMARY KEY AUTOINCREMENT, "
                 + "session_id INTEGER REFERENCES sessions(id) ON DELETE SET NULL, "
-                + "row_number INTEGER, seat_number INTEGER, price REAL, created_at TEXT)");
+                + "row_number INTEGER, seat_number INTEGER, price REAL, created_at TEXT, "
+                + "server_booking_id INTEGER)");
     }
 
     @Override
@@ -42,13 +43,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        db.execSQL("PRAGMA foreign_keys=OFF");
-        db.execSQL("DROP TABLE IF EXISTS pending_bookings");
-        db.execSQL("DROP TABLE IF EXISTS pending_movies");
-        db.execSQL("DROP TABLE IF EXISTS sessions");
-        db.execSQL("DROP TABLE IF EXISTS movies");
-        onCreate(db);
-        db.execSQL("PRAGMA foreign_keys=ON");
+        if (oldVersion < 2) {
+            db.execSQL("PRAGMA foreign_keys=OFF");
+            db.execSQL("DROP TABLE IF EXISTS pending_bookings");
+            db.execSQL("DROP TABLE IF EXISTS pending_movies");
+            db.execSQL("DROP TABLE IF EXISTS sessions");
+            db.execSQL("DROP TABLE IF EXISTS movies");
+            onCreate(db);
+            db.execSQL("PRAGMA foreign_keys=ON");
+            return;
+        }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE pending_bookings ADD COLUMN server_booking_id INTEGER");
+        }
     }
 
     private static String now() {
@@ -173,14 +180,22 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return result;
     }
 
-    public void queueBooking(int sessionId, int row, int seat, double price) {
+    public void queueBooking(int sessionId, int row, int seat, double price, int serverBookingId) {
         ContentValues values = new ContentValues();
         values.put("session_id", sessionId);
         values.put("row_number", row);
         values.put("seat_number", seat);
         values.put("price", price);
         values.put("created_at", now());
+        values.put("server_booking_id", serverBookingId);
         getWritableDatabase().insert("pending_bookings", null, values);
+    }
+
+    public void updatePendingBookingServerId(long id, int serverBookingId) {
+        ContentValues values = new ContentValues();
+        values.put("server_booking_id", serverBookingId);
+        getWritableDatabase().update("pending_bookings", values, "id=?",
+                new String[]{String.valueOf(id)});
     }
 
     public List<PendingBooking> getPendingBookings() {
@@ -194,6 +209,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 item.row = cursor.getInt(cursor.getColumnIndexOrThrow("row_number"));
                 item.seat = cursor.getInt(cursor.getColumnIndexOrThrow("seat_number"));
                 item.price = cursor.getDouble(cursor.getColumnIndexOrThrow("price"));
+                item.serverBookingId = cursor.getInt(cursor.getColumnIndexOrThrow("server_booking_id"));
                 result.add(item);
             }
         } finally {
@@ -245,6 +261,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         public int row;
         public int seat;
         public double price;
+        public int serverBookingId;
     }
 
     public static class PendingMovie {

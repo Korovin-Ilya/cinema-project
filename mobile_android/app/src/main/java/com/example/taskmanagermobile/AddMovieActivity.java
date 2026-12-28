@@ -2,7 +2,6 @@ package com.example.taskmanagermobile;
 
 import android.os.Bundle;
 import android.widget.EditText;
-import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -28,7 +27,7 @@ public class AddMovieActivity extends AppCompatActivity {
     private void save() {
         String title = titleField.getText().toString().trim();
         if (title.isEmpty()) {
-            Toast.makeText(this, R.string.error_generic, Toast.LENGTH_SHORT).show();
+            UiMessage.show(this, R.string.error_generic);
             return;
         }
         int duration;
@@ -42,15 +41,13 @@ public class AddMovieActivity extends AppCompatActivity {
         repository.createMovie(title, description, "soon", duration, new Repository.BookingCallback() {
             @Override
             public void onSuccess(boolean queuedOffline) {
-                Toast.makeText(AddMovieActivity.this,
-                        queuedOffline ? R.string.queued_toast : R.string.booked_toast,
-                        Toast.LENGTH_LONG).show();
-                finish();
+                UiMessage.showAndFinish(AddMovieActivity.this,
+                        queuedOffline ? R.string.queued_toast : R.string.movie_added_toast);
             }
 
             @Override
             public void onError(String message) {
-                Toast.makeText(AddMovieActivity.this, message, Toast.LENGTH_SHORT).show();
+                UiMessage.show(AddMovieActivity.this, message);
             }
         });
     }
